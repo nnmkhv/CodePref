@@ -14,7 +14,6 @@ CodePref/
 │   ├── raw/CodePref.csv
 │   ├── annotated/CodePref-annotated.csv
 │   └── complexity_rationale/CodePref-complexity-rationale.csv
-├── code/
 └── README.md
 ```
 
@@ -22,7 +21,6 @@ CodePref/
 * `data/raw/` — Original codebase.
 * `data/annotated/` — Fully annotated codebase.
 * `data/complexity_rationale/` — Examples used for `Qualitative analysis` Section in the paper.
-* `code/` — Scripts used for experiments in the paper.
 
 ## CodePref
 This pre-annotated dataset has the following column names:
