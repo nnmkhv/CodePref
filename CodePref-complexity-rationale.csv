@@ -1,0 +1,1415 @@
+Code_A,Code_B,Text_A,Text_B,Annotator_Score_1,Annotator_Score_2,Annotator_Score_3,GPT5_Score,Ann_Comments_1,Ann_Comments_2,Ann_Comments_3,GPT5_Comments,Problem
+"""""""20161349 JaehoKim
+Intro to Algorithms divide and conquer"""""" 
+
+#Import Libray. I only used numpy for numpy array. None of the functions implemented in numpy has been used during matrix calculations
+import numpy as np
+import time
+
+def read_input(input):
+    """""" Both inputs are stored in the input.txt file """"""
+    array = np.loadtxt(input,dtype='i',delimiter=' ')
+    #Seperate array
+    array_first,array_second = np.split(array,2,axis=0)
+    return array_first, array_second 
+
+def save_ouput(output):
+    output_array = np.savetxt(""output.txt"",output,delimiter=' ')
+
+def divide_and_conquer(array_first,array_second):
+    n = len(array_first)
+    if n == 1:
+        return array_first * array_second
+    else:
+        a11 = array_first[:int(len(array_first)/2),:int(len(array_first)/2)]
+        a12 = array_first[:int(len(array_first)/2),int(len(array_first)/2):]
+        a21 = array_first[int(len(array_first)/2):,:int(len(array_first)/2)]
+        a22 = array_first[int(len(array_first)/2):,int(len(array_first)/2):]
+
+        b11 = array_second[:int(len(array_second)/2),:int(len(array_second)/2)]
+        b12 = array_second[:int(len(array_second)/2),int(len(array_second)/2):]
+        b21 = array_second[int(len(array_second)/2):,:int(len(array_second)/2)]
+        b22 = array_second[int(len(array_second)/2):,int(len(array_second)/2):]
+
+        c11 = divide_and_conquer(a11,b11) + divide_and_conquer(a12,b21)
+        c12 = divide_and_conquer(a11,b12) + divide_and_conquer(a12,b22)
+        c21 = divide_and_conquer(a21,b11) + divide_and_conquer(a22,b21)
+        c22 = divide_and_conquer(a21,b12) + divide_and_conquer(a22,b22)
+
+        result = np.zeros((n,n))
+        result[:int(len(result)/2),:int(len(result)/2)] = c11
+        result[:int(len(result)/2),int(len(result)/2):] = c12
+        result[int(len(result)/2):,:int(len(result)/2)] = c21
+        result[int(len(result)/2):,int(len(result)/2):] = c22
+        #print(""Divide and Conquer"")
+    return result","def strassen(matrix_a, matrix_b):
+    """"""
+    Recursive function to calculate the product of two matrices, using the Strassen Algorithm.
+    Currently only works for matrices of even length (2x2, 4x4, 6x6...etc)
+    """"""
+    if get_matrix_dimensions(matrix_a) != get_matrix_dimensions(matrix_b):
+        raise Exception(f'Both matrices are not the same dimension! \nMatrix A:{matrix_a} \nMatrix B:{matrix_b}')
+    if get_matrix_dimensions(matrix_a) == (2, 2):
+        return default_matrix_multiplication(matrix_a, matrix_b)
+
+    A, B, C, D = split_matrix(matrix_a)
+    E, F, G, H = split_matrix(matrix_b)
+
+    p1 = strassen(A, matrix_subtraction(F, H))
+    p2 = strassen(matrix_addition(A, B), H)
+    p3 = strassen(matrix_addition(C, D), E)
+    p4 = strassen(D, matrix_subtraction(G, E))
+    p5 = strassen(matrix_addition(A, D), matrix_addition(E, H))
+    p6 = strassen(matrix_subtraction(B, D), matrix_addition(G, H))
+    p7 = strassen(matrix_subtraction(A, C), matrix_addition(E, F))
+
+    top_left = matrix_addition(matrix_subtraction(matrix_addition(p5, p4), p2), p6)
+    top_right = matrix_addition(p1, p2)
+    bot_left = matrix_addition(p3, p4)
+    bot_right = matrix_subtraction(matrix_subtraction(matrix_addition(p1, p5), p3), p7)
+
+    # construct the new matrix from our 4 quadrants
+    new_matrix = []
+    for i in range(len(top_right)):
+        new_matrix.append(top_left[i] + top_right[i])
+    for i in range(len(bot_right)):
+        new_matrix.append(bot_left[i] + bot_right[i])
+    return new_matrix",More computationally complex code,Less computationally complex code,2,4,3,0,"I find the use of modules more helpful. Option B looks a little more monolithic. The content itself, I find B a little more understandable, and I think I would prefer B instead of A as I previously stated due to my biased preference for modularity.",,"Both options use a lot of recursion, which won't scale very well. However, Option B can achieve a slightly better performance as it makes 7 recursive calls compared to Option A, which has 8 recursive calls.","I chose 0 (strongly prefer A) because, while Strassen (Code B) has better asymptotic complexity, that implementation is incomplete, brittle (requires many external helpers and even-dimension only) and incurs significant recursion/overhead that can negate theoretical gains in practice. Code A is self-contained, handles I/O and base cases cleanly, and uses numpy-backed arrays so its simpler divide‑and‑conquer approach is more reliable and often faster/less resource‑hungry for practical input sizes.",This Python code solves the algorithmic problem of Matrix Multiplication by implementing a correct and efficient solution and returning the expected output with careful edge‑case handling.
+"""""""20161349 JaehoKim
+Intro to Algorithms Schoolbook matrix multiplication"""""" 
+
+#Import Libray. I only used numpy for numpy array. None of the functions implemented in numpy has been used during matrix calculations
+import numpy as np
+import time
+
+def read_input(input):
+    """""" Both inputs are stored in the input.txt file """"""
+    array = np.loadtxt(input,dtype='i',delimiter=' ')
+    #Seperate array
+    array_first,array_second = np.split(array,2,axis=0)
+    return array_first, array_second 
+
+def save_ouput(output):
+    output_array = np.savetxt(""output.txt"",output,delimiter=' ')
+
+
+def schoolbook(array_first,array_second):
+    """"""This is the standard matrix multiplication O(n^3)""""""
+    n = len(array_first)
+    result = np.zeros((n,n))
+
+    for i in range(n):
+        for j in range(n):
+            for k in range(n):
+                result[i,j] += array_first[i,k] *array_second[k,j]
+    return result","""""""20161349 JaehoKim
+Intro to Algorithms Strassen"""""" 
+
+#Import Libray. I only used numpy for numpy array. None of the functions implemented in numpy has been used during matrix calculations
+import numpy as np
+import time
+
+def read_input(input):
+    """""" Both inputs are stored in the input.txt file """"""
+    array = np.loadtxt(input,dtype='i',delimiter=' ')
+    #Seperate array
+    array_first,array_second = np.split(array,2,axis=0)
+    return array_first, array_second 
+
+def save_ouput(output):
+    output_array = np.savetxt(""output.txt"",output,delimiter=' ')
+
+def strassen(array_first,array_second):
+    n = len(array_first)
+    if n == 1:
+        return array_first * array_second
+    else:
+        a11 = array_first[:int(len(array_first)/2),:int(len(array_first)/2)]
+        a12 = array_first[:int(len(array_first)/2),int(len(array_first)/2):]
+        a21 = array_first[int(len(array_first)/2):,:int(len(array_first)/2)]
+        a22 = array_first[int(len(array_first)/2):,int(len(array_first)/2):]
+
+        b11 = array_second[:int(len(array_second)/2),:int(len(array_second)/2)]
+        b12 = array_second[:int(len(array_second)/2),int(len(array_second)/2):]
+        b21 = array_second[int(len(array_second)/2):,:int(len(array_second)/2)]
+        b22 = array_second[int(len(array_second)/2):,int(len(array_second)/2):]
+
+        S1 = b12 - b22
+        S2 = a11 + a12
+        S3 = a21 + a22
+        S4 = b21 - b11
+        S5 = a11 + a22
+        S6 = b11 + b22
+        S7 = a12 - a22
+        S8 = b21 + b22
+        S9 = a11 - a21
+        S10 = b11 + b12
+        
+        P1 = strassen(a11,S1)
+        P2 = strassen(S2,b22)
+        P3 = strassen(S3,b11)
+        P4 = strassen(a22,S4)
+        P5 = strassen(S5,S6)
+        P6 = strassen(S7,S8)
+        P7 = strassen(S9,S10)
+        
+        c11 = P5 +P4 -P2 +P6
+        c12 = P1 +P2
+        c21 = P3 +P4
+        c22 = P5 +P1 -P3 -P7
+
+        result = np.zeros((n,n))
+        result[:int(len(result)/2),:int(len(result)/2)] = c11
+        result[:int(len(result)/2),int(len(result)/2):] = c12
+        result[int(len(result)/2):,:int(len(result)/2)] = c21
+        result[int(len(result)/2):,int(len(result)/2):] = c22
+        return result
+
+",More computationally complex code,Less computationally complex code,5,2,2,5,,,Option A's standard implementation will work for any matrix dimensions. Option B's code will only work for smaller matrices.,"I picked 5 (strongly prefer B) because Strassen’s algorithm reduces the asymptotic work from O(n^3) to O(n^{log2 7}) ≈ O(n^{2.807}), and this Strassen implementation is complete, self‑contained, and uses the same numpy-backed data so it will do significantly fewer scalar multiplications for nontrivial matrix sizes. While schoolbook can be simpler and may win for very small matrices due to lower overhead, Strassen’s lower operation count makes it far more time- and resource-efficient overall for larger inputs.",This Python code solves the algorithmic problem of Matrix Multiplication by implementing a correct and efficient solution and returning the expected output with careful edge‑case handling.
+"# A Naive recursive implementation of LCS problem
+
+# Returns length of LCS for s1[0..m-1], s2[0..n-1]
+def lcsRec(s1, s2, m, n):
+  
+    # Base case: If either string is empty, the length of LCS is 0
+    if m == 0 or n == 0:
+        return 0
+
+    # If the last characters of both substrings match
+    if s1[m - 1] == s2[n - 1]:
+
+        # Include this character in LCS and recur for remaining substrings
+        return 1 + lcsRec(s1, s2, m - 1, n - 1)
+
+    else:
+        # If the last characters do not match
+        # Recur for two cases:
+        # 1. Exclude the last character of S1 
+        # 2. Exclude the last character of S2 
+        # Take the maximum of these two recursive calls
+        return max(lcsRec(s1, s2, m, n - 1), lcsRec(s1, s2, m - 1, n))","""""""
+LCS Problem Statement: Given two sequences, find the length of longest subsequence
+present in both of them.  A subsequence is a sequence that appears in the same relative
+order, but not necessarily continuous.
+Example:""abc"", ""abg"" are subsequences of ""abcdefgh"".
+""""""
+
+
+def longest_common_subsequence(x: str, y: str):
+    """"""
+    Finds the longest common subsequence between two strings. Also returns the
+    The subsequence found
+
+    Parameters
+    ----------
+
+    x: str, one of the strings
+    y: str, the other string
+
+    Returns
+    -------
+    L[m][n]: int, the length of the longest subsequence. Also equal to len(seq)
+    Seq: str, the subsequence found
+
+    >>> longest_common_subsequence(""programming"", ""gaming"")
+    (6, 'gaming')
+    >>> longest_common_subsequence(""physics"", ""smartphone"")
+    (2, 'ph')
+    >>> longest_common_subsequence(""computer"", ""food"")
+    (1, 'o')
+    >>> longest_common_subsequence("""", ""abc"")  # One string is empty
+    (0, '')
+    >>> longest_common_subsequence(""abc"", """")  # Other string is empty
+    (0, '')
+    >>> longest_common_subsequence("""", """")  # Both strings are empty
+    (0, '')
+    >>> longest_common_subsequence(""abc"", ""def"")  # No common subsequence
+    (0, '')
+    >>> longest_common_subsequence(""abc"", ""abc"")  # Identical strings
+    (3, 'abc')
+    >>> longest_common_subsequence(""a"", ""a"")  # Single character match
+    (1, 'a')
+    >>> longest_common_subsequence(""a"", ""b"")  # Single character no match
+    (0, '')
+    >>> longest_common_subsequence(""abcdef"", ""ace"")  # Interleaved subsequence
+    (3, 'ace')
+    >>> longest_common_subsequence(""ABCD"", ""ACBD"")  # No repeated characters
+    (3, 'ABD')
+    """"""
+    # find the length of strings
+
+    assert x is not None
+    assert y is not None
+
+    m = len(x)
+    n = len(y)
+
+    # declaring the array for storing the dp values
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            match = 1 if x[i - 1] == y[j - 1] else 0
+
+            dp[i][j] = max(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1] + match)
+
+    seq = """"
+    i, j = m, n
+    while i > 0 and j > 0:
+        match = 1 if x[i - 1] == y[j - 1] else 0
+
+        if dp[i][j] == dp[i - 1][j - 1] + match:
+            if match == 1:
+                seq = x[i - 1] + seq
+            i -= 1
+            j -= 1
+        elif dp[i][j] == dp[i - 1][j]:
+            i -= 1
+        else:
+            j -= 1
+
+    return dp[m][n], seq",More computationally complex code,Less computationally complex code,2,3,5,5,"Even if more complex, the comments are much more precise. If the algorithm works, and especially is a known algorithm, then its okay to use it anywhere, as long as it is commented properly like in option B.","Option B shows the characteristics of dynamic programming: it uses overlapping subproblems and optimal substructures. It stores the dynamic programming parts in the dp array. It ends with a reconstructing step in the while loop where the string is again put together.
+On the other hand, Option A does not reconstruct the string, nor is it dynamic programming. It is, as the first comment says, just a naive recursive implementation without any memoization. This makes it heavily computationally intense (exponentially).
+However, option B is not perfect since it lacks online commenting that helps to explain the steps (overlapping subproblems, optimal substructures, reconstruction).",,"I picked 5 (strongly prefer B) because the dynamic‑programming implementation runs in O(mn) time and is practical for real inputs, whereas the naive recursive version is exponential and infeasible except for tiny strings. Code B also reconstructs the subsequence and handles edge cases cleanly (at the cost of O(mn) memory), making it far superior in the time/resources tradeoff.",This Python code solves the algorithmic problem of LCS that involves computing the longest common subsequence of two strings with dynamic programming and reconstructing the subsequence.
+"# Method to find the maximum for each
+# and every contiguous subarray of size k.
+def maxOfSubarrays(arr, k):
+    n = len(arr)
+
+    # to store the results
+    res = []
+  
+    for i in range(0, n - k + 1):
+      
+        # Find maximum of subarray beginning
+        # with arr[i]
+        max = arr[i]
+        for j in range(1, k):
+            if arr[i + j] > max:
+                max = arr[i + j]
+        res.append(max)
+  
+    return res
+
+if __name__ == ""__main__"":
+    arr = [ 1, 2, 3, 1, 4, 5, 2, 3, 6 ]
+    k = 3
+    res = maxOfSubarrays(arr, k)
+    for maxVal in res:
+        print(maxVal, end="" "")","from collections import deque
+
+# Method to find the maximum for each
+# and every contiguous subarray of size k.
+def maxOfSubarrays(arr, k):
+    n = len(arr)
+
+    # to store the results
+    res = []
+  
+    # create deque to store max values
+    dq = deque()
+
+    # Process first k (or first window) elements of array
+    for i in range(0, k):
+      
+        # For every element, the previous smaller elements 
+        # are useless so remove them from dq
+        while dq and arr[i] >= arr[dq[-1]]:
+          
+            # Remove from rear
+            dq.pop()
+
+        # Add new element at rear of queue
+        dq.append(i)
+
+    # Process rest of the elements, i.e., from arr[k] to arr[n-1]
+    for i in range(k, len(arr)):
+      
+        # The element at the front of the queue is the largest 
+        # element of previous window, so store it
+        res.append(arr[dq[0]])
+
+        # Remove the elements which are out of this window
+        while dq and dq[0] <= i - k:
+          
+            # Remove from front of queue
+            dq.popleft()
+
+        # Remove all elements smaller than the currently being 
+        # added element (remove useless elements)
+        while dq and arr[i] >= arr[dq[-1]]:
+            dq.pop()
+
+        # Add current element at the rear of dq
+        dq.append(i)
+
+    # store the maximum element of last window
+    res.append(arr[dq[0]])
+
+    return res
+
+if __name__ == ""__main__"":
+    arr = [1, 3, 2, 1, 7, 3]
+    k = 3
+    res = maxOfSubarrays(arr, k)
+    for maxVal in res:
+        print(maxVal, end="" "")",More computationally complex code,Less computationally complex code,4,4,2,5,,,"I don't think Option A is that complex, so I prefer it because it's smaller","I picked 5 (strongly prefer B) because Code B implements the optimal O(n) sliding‑window algorithm using a deque, whereas Code A does an O(n·k) nested scan for each window and becomes prohibitively slow as n or k grow. The deque approach uses O(1) amortized operations per element and avoids repeated rescanning (and Code A even shadows the built-in name max), so B is far superior in the time/resources tradeoff.","This Python code solves the algorithmic problem of Maximum in Sliding Window which, given an array and a window size \nk, slides the window across the array one step at a time and reports the maximum element in each window."
+"# Python program to find closet point
+import math
+
+# Function to compute Euclidean distance between two points
+def distance(p1, p2):
+    return math.sqrt((p1[0] - p2[0]) ** 2 + (p1[1] - p2[1]) ** 2)
+
+# Function that returns the smallest distance
+# between any pair of points
+def minDistance(points):
+    n = len(points)
+    
+    minDist = float('inf')  
+
+    # Brute force to check all pairs
+    for i in range(n):
+        for j in range(i + 1, n):
+            dist = distance(points[i], points[j])
+            if dist < minDist:
+                minDist = dist
+    
+    # Return the smallest distance
+    return minDist","from typing import Tuple
+
+import numpy as np
+
+import brute_force as bf
+import util
+
+
+# divide_by means divide by either x-axis or y-axis.
+# divide_by = 0 , represent divide by x
+# divide_by = 1, represent divide by y
+def find_closest_pair_dnc(points: np.ndarray[np.ndarray[float]], dimension: int, divide_by: int = 0) -> \
+        Tuple[Tuple[np.ndarray[float], np.ndarray[float]], float, int]:
+    """"""
+    Finds the closest pair of points using divide-and-conquer algorithm
+    :param points: a numpy array of points
+    :param dimension: the number of dimensions of the points
+    :param divide_by: the index of column to divide-and-conquer by
+    :return: a tuple: (the closest pair of points, its distance, number of Euclidean distance operations)
+    """"""
+
+    if len(points) > 3:  # recurrence
+
+        # sort points
+        sorted_points = util.quick_sort(points, divide_by)
+
+        # find index to divide
+        divide_at = len(sorted_points) // 2
+
+        # split points
+        points_left = sorted_points[:divide_at]
+        points_right = sorted_points[divide_at:]
+
+        # recurrence
+        closest_left, dist_left, count_left = find_closest_pair_dnc(points_left, dimension,
+                                                                    (divide_by + 1) %
+                                                                    (dimension - 1 if dimension > 1 else dimension))
+        closest_right, dist_right, count_right = find_closest_pair_dnc(points_right, dimension,
+                                                                       (divide_by + 1) %
+                                                                       (dimension - 1 if dimension > 1 else dimension))
+
+        # find minimum
+        closest_vector, min_dist = (closest_left, dist_left) if dist_left < dist_right else (closest_right, dist_right)
+
+        # find if there were nearer points separated by the strip
+        count_gray = 0
+        for i in range(len(sorted_points)):
+            for j in range(i + 1, len(sorted_points)):
+
+                check_further = True
+                for k in range(dimension):
+
+                    if abs(sorted_points[i][k] - sorted_points[j][k]) > min_dist:
+                        check_further = False
+                        break
+
+                if check_further:
+                    temp_dist = util.euclidean_distance(sorted_points[i], sorted_points[j])
+                    count_gray += 1
+
+                    if temp_dist < min_dist:
+                        closest_vector, min_dist = (sorted_points[i], sorted_points[j]), temp_dist
+
+        # return
+        return closest_vector, min_dist, count_left + count_right + count_gray
+
+    elif len(points) == 3:  # first basis
+        return bf.find_closest_pair_bf(points)
+
+    else:  # second basis
+        # find distance between 2 points
+        dist = util.euclidean_distance(points[0], points[1])
+
+        # return the two points and distance between them
+        return (points[0], points[1]), dist, 1",More computationally complex code,Less computationally complex code,4,5,3,0,,,"Option A is more efficient but slightly harder to read, while option B is very readable but with much higher computational costs.","I chose 0 (strongly prefer A) because Code A is simple, self‑contained, and predictable, whereas Code B — though theoretically faster — depends on external modules, repeatedly sorts inside recursion and performs a nested ""gray"" check that can approach O(n^2) in practice, adding substantial overhead and risk of bugs. For typical problem sizes the low overhead and robustness of the brute‑force implementation often yields better real‑world performance and maintainability, so A is the safer choice.",This Python code solves the algorithmic problem of Closest Pair by finding the two points with the smallest Euclidean distance using a divide‑and‑conquer approach and returning the pair and distance.
+"# This method improves complexity of repeated subtraction
+# By efficient use of modulo operator in Euclidean algorithm
+def getGCD(a, b):
+    return b == 0 and a or getGCD(b, a % b)","def egcd(a,b):
+    #initialise
+    rn=b
+    rnmin=a
+    rnplus=a%b
+    q1=int(rnmin/rn)
+    uN=0
+    vN=1
+    uNplus=1-(q1*uN)
+    uNmin=1
+    vNplus=0-(q1*vN)
+    vNmin=0
+    #print(rnmin,rn,rnplus,uNmin,uN,uNplus,vNmin,vN,vNplus) # checking initialisation for n=1
+    while(rnplus != 0):
+        rnmin=rn
+        #print('R N-1',rnmin)
+        rn=rnplus
+        #print('R N',rn)
+        rnplus=rnmin%rn
+        #print('R N+1',rnplus)
+        q1=int(rnmin/rn)
+        uNmin=uN
+        uN=uNplus
+        uNplus=uNmin-(q1*uN)
+        vNmin=vN
+        vN=vNplus
+        vNplus=vNmin-(q1*vN)
+
+    return rn,uN,vN",More computationally complex code,Less computationally complex code,5,3,3,0,,"I would choose Option B because it implements Euclid’s algorithm in a much simpler and more readable recursive form while maintaining optimal time complexity. Option A is more verbose and harder to maintain, even though it computes additional coefficients (extended GCD). In daily work, clarity and simplicity are usually preferable when only the GCD value is required.",,"I picked 0 (strongly prefer A) because Code A implements the plain Euclidean gcd with a single modulo recursion and minimal overhead, giving the fastest, simplest solution for just the GCD. Code B is an extended‑GCD routine that maintains many extra variables and performs additional arithmetic to compute Bezout coefficients, so it does more work (and is more error‑prone and harder to read) when only the gcd is required.",This Python code solves the algorithmic problem of GCD that involves computing the greatest common divisor of two integers using Euclid’s algorithm and returning the result.
+"# This method improves complexity of repeated subtraction
+# By efficient use of modulo operator in Euclidean algorithm
+def getGCD(a, b):
+    return b == 0 and a or getGCD(b, a % b)","""""""
+Extended Euclidean Algorithm.
+
+Finds 2 numbers a and b such that it satisfies
+the equation am + bn = gcd(m, n) (a.k.a Bezout's Identity)
+
+https://en.wikipedia.org/wiki/Extended_Euclidean_algorithm
+""""""
+
+# @Author: S. Sharma <silentcat>
+# @Date:   2019-02-25T12:08:53-06:00
+# @Email:  silentcat@protonmail.com
+# @Last modified by:   pikulet
+# @Last modified time: 2020-10-02
+from __future__ import annotations
+
+import sys
+
+
+def extended_euclidean_algorithm(a: int, b: int) -> tuple[int, int]:
+    """"""
+    Extended Euclidean Algorithm.
+
+    Finds 2 numbers a and b such that it satisfies
+    the equation am + bn = gcd(m, n) (a.k.a Bezout's Identity)
+
+    >>> extended_euclidean_algorithm(1, 24)
+    (1, 0)
+
+    >>> extended_euclidean_algorithm(8, 14)
+    (2, -1)
+
+    >>> extended_euclidean_algorithm(240, 46)
+    (-9, 47)
+
+    >>> extended_euclidean_algorithm(1, -4)
+    (1, 0)
+
+    >>> extended_euclidean_algorithm(-2, -4)
+    (-1, 0)
+
+    >>> extended_euclidean_algorithm(0, -4)
+    (0, -1)
+
+    >>> extended_euclidean_algorithm(2, 0)
+    (1, 0)
+
+    """"""
+    # base cases
+    if abs(a) == 1:
+        return a, 0
+    elif abs(b) == 1:
+        return 0, b
+
+    old_remainder, remainder = a, b
+    old_coeff_a, coeff_a = 1, 0
+    old_coeff_b, coeff_b = 0, 1
+
+    while remainder != 0:
+        quotient = old_remainder // remainder
+        old_remainder, remainder = remainder, old_remainder - quotient * remainder
+        old_coeff_a, coeff_a = coeff_a, old_coeff_a - quotient * coeff_a
+        old_coeff_b, coeff_b = coeff_b, old_coeff_b - quotient * coeff_b
+
+    # sign correction for negative numbers
+    if a < 0:
+        old_coeff_a = -old_coeff_a
+    if b < 0:
+        old_coeff_b = -old_coeff_b
+
+    return old_coeff_a, old_coeff_b",More computationally complex code,Less computationally complex code,2,1,2,5,,,"I would choose the option A because, even if it's mor ecomputationally complex, it's more readable rather than the second code, it clearly tell to who's reading what the code does and it's much cleaner. The option B, even if it's correct and much efficient, is not as clear as the first one, is longer and the variables are not that clear.","I picked 5 (strongly prefer B) because Code B implements the extended Euclidean algorithm iteratively with careful edge‑case handling and returns Bezout coefficients in addition to enabling the gcd — while still running in the same O(log min(a,b)) time as the simple recursive Euclid. That extra functionality, the iterative (non‑recursive) form which avoids recursion limits, and the explicit handling of signs/tests make it more robust and practical in real programs without any asymptotic cost.",This Python code solves the algorithmic problem of GCD that involves computing the greatest common divisor of two integers using Euclid’s algorithm and returning the result.
+"#coding: utf-8
+from itertools import combinations
+
+
+def brute_force(number, capacity, weight_cost):
+    """"""Brute force method for solving knapsack problem
+
+    :param number: number of existing items
+    :param capacity: the capacity of knapsack
+    :param weight_cost: list of tuples like: [(weight, cost), (weight, cost), ...]
+    :return: tuple like: (best cost, best combination list(contains 1 and 0))
+    """"""
+    best_cost = None
+    best_combination = []
+    # generating combinations by all ways: C by 1 from n, C by 2 from n, ...
+    for way in range(number):
+        for comb in combinations(weight_cost, way + 1):
+            weight = sum([wc[0] for wc in comb])
+            cost = sum([wc[1] for wc in comb])
+            if (best_cost is None or best_cost < cost) and weight <= capacity:
+                best_cost = cost
+                best_combination = [0] * number
+                for wc in comb:
+                    best_combination[weight_cost.index(wc)] = 1
+    return best_cost, best_combination","# Dynamic Programming
+def knapsack_dynamic(weights, values, capacity):
+        # Get the number of items
+        n = len(values)
+
+        # Create a 2D array to store the maximum value that can be obtained for each capacity and item
+        K = [[0 for x in range(capacity + 1)] for x in range(n + 1)]
+
+        # Loop through each item
+        for i in range(n + 1):
+                # Loop through each capacity
+                for c in range(capacity + 1):
+                        # If either the item or the capacity is 0, set the maximum value to 0
+                        if i == 0 or c == 0:
+                                K[i][c] = 0
+                        # If the current item can be added to the knapsack without exceeding the capacity, compare the maximum value obtained by adding the current item to the knapsack and the maximum value obtained without adding the current item
+                        elif c >= weights[i-1]:
+                                K[i][c] = max(values[i-1] + K[i-1][c-weights[i-1]], K[i-1][c])
+                        # If the current item cannot be added to the knapsack without exceeding the capacity, the maximum value is the same as the maximum value obtained without adding the current item
+                        else:
+                                K[i][c] = K[i-1][c]
+
+        # Return the maximum value that can be obtained with the given items and capacity
+        return K[n][capacity]",More computationally complex code,Less computationally complex code,3,2,1,0,"I would slightly prefer Option B. The dynamic programming approach efficiently computes the maximum value without generating all possible combinations, which makes it much faster for larger numbers of items. While Option A is conceptually simple, it quickly becomes impractical as the number of items grows, so Option B is more suitable for daily work where performance matters.",,,"I chose 0 (strongly prefer A) because Code A directly returns both the optimal value and the explicit item selection (best_combination), making it a complete, easy‑to‑verify solution, whereas the provided DP (Code B) only returns the maximum value and omits reconstruction of which items achieve it. Also, although brute‑force is exponential, it is simple, uses built‑in combinatorics (good for small n), and avoids the potentially large O(n·capacity) time/space cost and implementation pitfalls of the DP when capacity is huge or item reconstruction is required.",This Python code solves the algorithmic problem of Knapsack that involves selecting items to maximize value under a weight/capacity constraint using dynamic programming and returning both value and chosen items.
+"class Solution:
+    def uniquePaths(self, m: int, n: int) -> int:
+        # Recursive Solution
+        # Time: O(2^(m*n))
+        # Space: O(m*n)
+        
+        def paths(i, j):
+            if i == j == 0:
+                return 1
+            elif i < 0 or j < 0 or i == m or j == n:
+                return 0
+            else:
+                return paths(i-1, j) + paths(i, j-1)
+        
+        return paths(m-1, n-1)
+","def uniquePaths(self, m: int, n: int) -> int:
+        dp = [[0]*n for _ in range(m)]
+        for i in range(m):
+            dp[i][0] = 1
+        for j in range(n):
+            dp[0][j] = 1
+        for i in range(1,m):
+            for j in range(1,n):
+                dp[i][j] = dp[i-1][j]+dp[i][j-1]
+        return dp[m-1][n-1]
+",More computationally complex code,Less computationally complex code,2,5,5,0,,,,"I picked 0 (strongly prefer A) because the recursive solution is the simplest and most direct expression of the problem with minimal code and no explicit extra storage, making it easy to read, reason about, and quickly adapt (e.g., add memoization to get the optimal complexity). While the DP version is asymptotically better for large m,n, its O(mn) space and extra boilerplate make it heavier in practice for small inputs or quick prototyping, so I prefer the concise recursive form in those contexts.",This Python code solves the algorithmic problem of Unique Paths in Grid that aims to estimate distinct ways you can move from a start cell to a goal cell on a grid under given movement rules (usually only right and down).
+"def bubble_sort(array):
+    n = len(array)
+    for i in range(n):
+        already_sorted = True
+        for j in range(n - i - 1):
+            if array[j] > array[j + 1]:
+                array[j], array[j + 1] = array[j + 1], array[j]
+                already_sorted = False
+        if already_sorted:
+            break
+    return array
+","## Code:
+#
+import lib
+
+def merge_sort(data):
+
+    # Receives two lists as arguments, and returns a sorted list
+    # of both.
+    def merge(left, right):
+        sorted = []
+
+        while len(left) or len(right):
+            # If both the left and right lists contain elements, then
+            # compare:
+            if len(left) and len(right):
+                if right[0] < left[0]:
+                    sorted.append(right[0])
+                    right.pop(0)
+                else:
+                    sorted.append(left[0])
+                    left.pop(0)
+            # Else append the remainder of either list:
+            elif len(right):
+                sorted += right
+                right = []
+            else:
+                sorted += left
+                left = []
+
+        return sorted
+
+    # A list of 1 element or an empty list is considered sorted.
+    if len(data) <= 1:
+        return data
+
+    middle = int(len(data)/2)
+    left = merge_sort(data[:middle])
+    right = merge_sort(data[middle:])
+
+    return merge(left, right)
+
+if __name__ == ""__main__"": 
+    lib.test_array_sort(merge_sort)",More computationally complex code,Less computationally complex code,4,3,4,0,,"I would slightly prefer Option A. It uses a recursive merge sort approach, which has a predictable O(n log n) time complexity, making it more efficient for larger lists compared to bubble sort. Although the recursion and merging logic is a bit more complex, it’s generally more suitable for handling bigger datasets in daily work.",,"I picked 0 (strongly prefer A) because this bubble_sort is simple, in-place, and has low per-operation overhead with an early-exit optimization (best case O(n)), making it predictable and lightweight for typical small-to-moderate inputs. The provided merge_sort implementation is actually inefficient in practice — it repeatedly slices lists, uses pop(0) (O(n) per pop), and concatenates lists, which induces extra copies and can degrade to much worse than the ideal O(n log n) behavior and use more memory, so its real-world time/space cost can exceed the bubble sort shown.","This Python code solves the algorithmic problem of Sorting Algorithm by ordering elements according to a key and stability rules, discussing time/space complexity and worst‑case behavior."
+"def bubbleSort(List):
+    for i in range(len(List)):
+        for j in range(len(List) - 1, i, -1):
+            if List[j] < List[j - 1]:
+                List[j], List[j - 1] = List[j - 1], List[j]
+    return List","def merge(left, right):
+    """""" Merges two sorted lists into one sorted list """"""
+    result = []
+    while len(left) > 0 or len(right) > 0:
+        if len(left) > 0 and len(right) > 0:
+            if left[0] <= right[0]:
+                result.append(left.pop(0))
+            else:
+                result.append(right.pop(0))
+        elif len(left) > 0:
+            result.append(left.pop(0))
+        elif len(right) > 0:
+            result.append(right.pop(0))
+    return result
+def merge_sort(l):
+    if len(l) <= 1:
+        return l
+    middle = len(l)/2
+    left = merge_sort(l[:middle])
+    right = merge_sort(l[middle:])
+    return merge(left, right)
+if __name__ == '__main__':
+    import random
+    test = [random.randint(0, 25) for x in xrange(100)]
+    import time
+    start = time.time()
+    print 'unsorted: ', test
+    print 'sorted: ', merge_sort(test)
+    end = time.time()
+    print 'time: ', end-start, 'ms'
+    assert sorted(test) == merge_sort(test)
+",More computationally complex code,Less computationally complex code,5,4,3,0,,,"I prefer Option A as it has a shorter time complexity and can scale much better. While Bubble Sort (option B) is much easier to ready, Option A's performance is much better","I picked 0 (strongly prefer A) because although merge sort is asymptotically superior, the provided implementation has some practical inefficiencies, which turns its real-world cost into O(n^2). The bubbleSort is simple, in‑place, has minimal per‑operation overhead, and is predictable for small‑to‑moderate inputs, so given these implementations A is the safer choice in practice.","This Python code solves the algorithmic problem of Sorting Algorithm that involves ordering elements according to a key and stability rules, discussing time/space complexity and worst‑case behavior."
+"def DFT_slow(x):
+    """"""Compute the discrete Fourier Transform of the 1D array x""""""
+    x = np.asarray(x, dtype=float)
+    N = x.shape[0]
+    n = np.arange(N)
+    k = n.reshape((N, 1))
+    M = np.exp(-2j * np.pi * k * n / N)
+    return np.dot(M, x)
+","# !/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+# Author: Etienne Collin
+# Date: 2023/12/09
+# Email: collin.etienne.contact@gmail.com
+
+""""""
+This script provides a function to compute the Cooley-Tukey Radix-2 Decimation in Time (DIT)
+Fast Fourier Transform (FFT) on a given input vector. Additionally, the script may be run
+through the terminal by giving it some arguments.
+Functions:
+- fft(x, inverse=False, omega=None, modulo=None, debug=False): Perform FFT or IFFT
+  on an input vector.
+- cli_parse(): Runs the fft function on a user-provided input vector via command-line arguments
+Usage:
+- Use the fft function to compute FFT or IFFT on a list:
+    ```python
+    result = fft(input_vector, inverse=False, omega=None, modulo=None, debug=False)
+    ```
+- Use the main function to run the script from the command line:
+    ```bash
+    python3 fft.py input [-h] [-d] [-i] [-m MODULO] [-o OMEGA]
+    ```
+""""""
+
+import math
+
+
+def fft(x, inverse=False, omega=None, modulo=None, debug=False):
+    """"""
+    Perform the Cooley-Tukey Radix-2 Decimation in Time (DIT) Fast Fourier Transform (FFT)
+    on a given input vector.
+    Parameters:
+    - x (list): Input vector for which FFT is computed. The length of the vector must
+                be a power of 2.
+    - inverse (bool, optional): If True, compute the Inverse FFT (IFFT) instead of the FFT.
+                                Default is False.
+    - omega (complex, optional): The primary N-th root of unity. If None, it will be
+                                calculated based on the length of the input vector and
+                                the inverse flag. Default is None.
+    - modulo (int, optional): If provided, compute the FFT in a modular ring with the
+                                specified modulus. Both omega and modulo must be either
+                                None or not None. Default is None.
+    - debug (bool, optional): If True, print intermediate results during FFT computation.
+                                Default is False.
+    Returns:
+    - list: The result of the FFT or IFFT on the input vector.
+    Raises:
+    - ValueError: If the number of elements in the input vector is not a power of 2.
+    - TypeError:
+        - If omega and modulo are not both specified or both None when computing in
+        a modular ring.
+        - If omega and modulo are not both integers when computing in a modular ring.
+        - If the input vector contains complex numbers when computing in a modular ring.
+    Note:
+    - The input vector length must be a power of 2.
+    - If computing in a modular ring, both omega and modulo must be specified or None.
+    - If computing the IFFT, the output is normalized by dividing each element by the
+      length of the input vector.
+    - If a modulus is provided, the result is taken modulo the specified value.
+    Examples:
+    >>> x = [1, 2, 3, 4, 4, 3, 2, 1]
+    >>> omega = None
+    >>> modulo = None
+    >>> debug = False
+    # Forward FFT
+    >>> forward = fft(x, False, omega, modulo, debug)
+    >>> print(""Forward: "", forward)
+    # Inverse FFT
+    >>> inverse = fft(forward, True, omega, modulo, debug)
+    >>> print(""Inverse: "", inverse)
+    """"""
+
+    def fft_run(x, omega):
+        # Base case of the recursion
+        n = len(x)
+        if n == 1:
+            return x
+
+        # If we compute the FFT in a modular ring, then the recursive calls
+        # must be done with omega squared. Otherwise, the
+        # recursive calls must be done with omega set to None
+        next_omega = omega**2 if omega is not None else None
+        y_even = fft_run(x[::2], next_omega)
+        y_odd = fft_run(x[1::2], next_omega)
+
+        # If we do not compute the FFT in a modular ring, then the omega must
+        # be set to the correct value.
+        if omega is None:
+            omega = math.e ** ((-1) ** inverse * 2 * math.pi * 1j / n)
+
+        # Compute the FFT
+        y = [0j] * n
+        for k in range(n // 2):
+            y[k] = y_even[k] + omega**k * y_odd[k]
+            y[k + n // 2] = y_even[k] - omega**k * y_odd[k]
+
+        # Print the FFT if in debug mode
+        if debug:
+            print(y)
+
+        # Return the FFT
+        return y
+
+    # Check if the number of elements in the input vector is a power of 2
+    n = len(x)
+    if not ((n & (n - 1) == 0) and n != 0):
+        raise ValueError(""The number of elements in the input vector must be a power of 2"")
+
+    # If we compute the FFT in a modular ring, then the omega and modulo
+    # parameters must be specified and integers
+    if bool(omega is None) ^ bool(modulo is None):
+        raise TypeError(""Omega and modulo must both be either None or not None"")
+
+    # If we compute the FFT in a modular ring, then the omega and modulo
+    # parameters must be integers
+    if bool(omega is not None) and bool(modulo is not None):
+        if not (isinstance(omega, int) or not isinstance(modulo, int)):
+            raise TypeError(""Omega and modulo must both be integers"")
+
+    # If we compute the FFT in a modular ring, then the input vector must not
+    # contain complex numbers
+    if modulo is not None:
+        if any(isinstance(i, complex) for i in x):
+            raise TypeError(""Input vector must not contain complex numbers when computing in a modular ring"")
+
+    # Compute the inverse omega if needed
+    if inverse:
+        omega = pow(omega, -1, modulo) if omega is not None else None
+
+    # Run the FFT
+    fft_result = fft_run(x, omega)
+
+    # If we are computing the inverse FFT, then we need to divide
+    # each element by the length of the input vector
+    if inverse:
+        fft_result = [(i * pow(len(x), -1, modulo)) for i in fft_result]
+
+    # If the FFT is computed in a modular ring, then we need to apply the
+    # modulo operation to each element
+    if modulo is not None:
+        fft_result = [i % modulo for i in fft_result]
+
+    return fft_result
+
+
+def cli_parse():
+    """"""
+    Runs the fft function on a user-provided input vector via command-line arguments.
+    """"""
+
+    import argparse
+    import sys
+    from argparse import ArgumentError
+
+    # Disable traceback
+    sys.tracebacklimit = 0
+
+    # Create the parser
+    parser = argparse.ArgumentParser(
+        prog=""Fast Fourier Transform (FFT)"",
+        description=""Compute the FFT on a given input vector"",
+    )
+
+    # Required positional argument
+    parser.add_argument(
+        ""input"",
+        action=""store"",
+        type=str,
+        help=""A string containing the input vector on which to compute the FFT. \
+        The values are comma or space separated ints, floats and complex numbers)"",
+    )
+
+    # Optional argument
+    parser.add_argument(""-d"", ""--debug"", action=""store_true"", help=""Print intermediate FFT results"")
+    parser.add_argument(""-i"", ""--inverse"", action=""store_true"", help=""Compute the Inverse FFT (IFFT)"")
+    parser.add_argument(
+        ""-m"",
+        ""--modulo"",
+        type=int,
+        help=""The modulo of the modular ring (int). Must be used with omega"",
+    )
+    parser.add_argument(
+        ""-o"",
+        ""--omega"",
+        type=int,
+        help=""The primary N-th root of unity (int). Must be used with modulo"",
+    )
+
+    # Parse the arguments
+    try:
+        args = parser.parse_args()
+    except ArgumentError:
+        print(""> Invalid arguments. Use -h or --help for help."")
+        return
+
+    # Prepare the input string and parse it into a list of ints/floats/complex numbers
+    try:
+        x = args.input.strip().replace("","", "" "").replace(""["", """").replace(""]"", """").split()
+        x = [complex(elem).real if complex(elem).imag == 0 else complex(elem) for elem in x]
+    except ValueError:
+        print(""> The input vector can only contain numbers"")
+        return
+
+    # Get the parsed arguments
+    inverse = args.inverse
+    omega = args.omega
+    modulo = args.modulo
+    debug = args.debug
+
+    # Run the FFT
+    try:
+        fft_result = fft(x, inverse, omega, modulo, debug)
+    except (ValueError, TypeError) as e:
+        print("">"", type(e).__name__ + "":"", e)
+        return
+
+    # Print the result
+    prefix = ""> FFTI result:"" if inverse else ""> FFT result:""
+    print(prefix, fft_result)
+
+
+# Only run the prompt if the file is executed directly
+# Otherwise, the functions can be imported and used in another file
+if __name__ == ""__main__"":
+    cli_parse()
+",More computationally complex code,Less computationally complex code,1,3,3,0,,,"I prefer Option B because it implements a much more efficient algorithm (FFT), whereas Option A uses a very slow algorithm (DFT) despite having significantly fewer lines of code","I picked 0 (strongly prefer A) because although Cooley–Tukey FFT is asymptotically superior, Code B is a pure‑Python recursive implementation with significant interpreter overhead, extra validation/parameter complexity, and a strict power‑of‑two requirement; in contrast Code A leverages NumPy’s vectorized matrix operations (done in optimized C) and is concise and robust for typical and medium‑sized inputs. Code A also works for any N without extra plumbing, so in practical resource/time tradeoffs it will often be faster and far simpler to use unless you switch to a highly optimized FFT library implementation.","This Python code solves the algorithmic problem of Fourier that involves performing a discrete/fast Fourier transform to analyze frequency components of a signal and, if needed, computing the inverse transform."
+"def findGCD(num1, num2):
+    
+    # Everything divides 0
+    if num1 == 0 or num2 == 0:
+        return num1 + num2
+    
+    # base case
+    if num1 == num2:
+        return num1
+    
+    # num1>num2
+    if num1 > num2:
+        return findGCD(num1 - num2, num2)
+    else:
+        return findGCD(num1, num2 - num1)
+","""""""
+Extended Euclidean Algorithm.
+
+Finds 2 numbers a and b such that it satisfies
+the equation am + bn = gcd(m, n) (a.k.a Bezout's Identity)
+
+https://en.wikipedia.org/wiki/Extended_Euclidean_algorithm
+""""""
+
+# @Author: S. Sharma <silentcat>
+# @Date:   2019-02-25T12:08:53-06:00
+# @Email:  silentcat@protonmail.com
+# @Last modified by:   pikulet
+# @Last modified time: 2020-10-02
+from __future__ import annotations
+
+import sys
+
+
+def extended_euclidean_algorithm(a: int, b: int) -> tuple[int, int]:
+    """"""
+    Extended Euclidean Algorithm.
+
+    Finds 2 numbers a and b such that it satisfies
+    the equation am + bn = gcd(m, n) (a.k.a Bezout's Identity)
+
+    >>> extended_euclidean_algorithm(1, 24)
+    (1, 0)
+
+    >>> extended_euclidean_algorithm(8, 14)
+    (2, -1)
+
+    >>> extended_euclidean_algorithm(240, 46)
+    (-9, 47)
+
+    >>> extended_euclidean_algorithm(1, -4)
+    (1, 0)
+
+    >>> extended_euclidean_algorithm(-2, -4)
+    (-1, 0)
+
+    >>> extended_euclidean_algorithm(0, -4)
+    (0, -1)
+
+    >>> extended_euclidean_algorithm(2, 0)
+    (1, 0)
+
+    """"""
+    # base cases
+    if abs(a) == 1:
+        return a, 0
+    elif abs(b) == 1:
+        return 0, b
+
+    old_remainder, remainder = a, b
+    old_coeff_a, coeff_a = 1, 0
+    old_coeff_b, coeff_b = 0, 1
+
+    while remainder != 0:
+        quotient = old_remainder // remainder
+        old_remainder, remainder = remainder, old_remainder - quotient * remainder
+        old_coeff_a, coeff_a = coeff_a, old_coeff_a - quotient * coeff_a
+        old_coeff_b, coeff_b = coeff_b, old_coeff_b - quotient * coeff_b
+
+    # sign correction for negative numbers
+    if a < 0:
+        old_coeff_a = -old_coeff_a
+    if b < 0:
+        old_coeff_b = -old_coeff_b
+
+    return old_coeff_a, old_coeff_b",More computationally complex code,Less computationally complex code,1,3,1,0,,"I would choose Option B due to its greater efficiency and lower time complexity. While this function wouldn't most likely be used many times, by adding a large input on Option A the code would run recursively too many times, wasting time and resources.",,"I picked 0 (strongly prefer A) because Code A is minimal, self‑contained, and directly returns the gcd with very little implementation overhead, making it easy to read, verify, and use for typical small‑to‑moderate integers. Although the subtraction form can be asymptotically worse than the division‑based/extended variant, Code B does extra work to produce Bezout coefficients and has more branching/sign handling (higher constant overhead), so unless you specifically need the coefficients or must handle very large numbers, the simpler implementation is preferable in the time/resources tradeoff for common use.",This Python code solves the algorithmic problem of GCD that involves computing the greatest common divisor of two integers using Euclid’s algorithm and returning the result.
+"def gnome_sort(lst: list) -> list:
+    """"""
+    Pure implementation of the gnome sort algorithm in Python
+
+    Take some mutable ordered collection with heterogeneous comparable items inside as
+    arguments, return the same collection ordered by ascending.
+
+    Examples:
+    >>> gnome_sort([0, 5, 3, 2, 2])
+    [0, 2, 2, 3, 5]
+
+    >>> gnome_sort([])
+    []
+
+    >>> gnome_sort([-2, -5, -45])
+    [-45, -5, -2]
+
+    >>> """".join(gnome_sort(list(set(""Gnomes are stupid!""))))
+    ' !Gadeimnoprstu'
+    """"""
+    if len(lst) <= 1:
+        return lst
+
+    i = 1
+
+    while i < len(lst):
+        if lst[i - 1] <= lst[i]:
+            i += 1
+        else:
+            lst[i - 1], lst[i] = lst[i], lst[i - 1]
+            i -= 1
+            if i == 0:
+                i = 1
+
+    return lst","""""""
+A pure Python implementation of the heap sort algorithm.
+""""""
+
+
+def heapify(unsorted: list[int], index: int, heap_size: int) -> None:
+    """"""
+    :param unsorted: unsorted list containing integers numbers
+    :param index: index
+    :param heap_size: size of the heap
+    :return: None
+    >>> unsorted = [1, 4, 3, 5, 2]
+    >>> heapify(unsorted, 0, len(unsorted))
+    >>> unsorted
+    [4, 5, 3, 1, 2]
+    >>> heapify(unsorted, 0, len(unsorted))
+    >>> unsorted
+    [5, 4, 3, 1, 2]
+    """"""
+    largest = index
+    left_index = 2 * index + 1
+    right_index = 2 * index + 2
+    if left_index < heap_size and unsorted[left_index] > unsorted[largest]:
+        largest = left_index
+
+    if right_index < heap_size and unsorted[right_index] > unsorted[largest]:
+        largest = right_index
+
+    if largest != index:
+        unsorted[largest], unsorted[index] = (unsorted[index], unsorted[largest])
+        heapify(unsorted, largest, heap_size)
+
+
+def heap_sort(unsorted: list[int]) -> list[int]:
+    """"""
+    A pure Python implementation of the heap sort algorithm
+
+    :param collection: a mutable ordered collection of heterogeneous comparable items
+    :return: the same collection ordered by ascending
+
+    Examples:
+    >>> heap_sort([0, 5, 3, 2, 2])
+    [0, 2, 2, 3, 5]
+    >>> heap_sort([])
+    []
+    >>> heap_sort([-2, -5, -45])
+    [-45, -5, -2]
+    >>> heap_sort([3, 7, 9, 28, 123, -5, 8, -30, -200, 0, 4])
+    [-200, -30, -5, 0, 3, 4, 7, 8, 9, 28, 123]
+    """"""
+    n = len(unsorted)
+    for i in range(n // 2 - 1, -1, -1):
+        heapify(unsorted, i, n)
+    for i in range(n - 1, 0, -1):
+        unsorted[0], unsorted[i] = unsorted[i], unsorted[0]
+        heapify(unsorted, 0, i)
+    return unsorted
+
+
+if __name__ == ""__main__"":
+    import doctest
+
+    doctest.testmod()
+    user_input = input(""Enter numbers separated by a comma:\n"").strip()
+    if user_input:
+        unsorted = [int(item) for item in user_input.split("","")]
+        print(f""{heap_sort(unsorted) = }"")",More computationally complex code,Less computationally complex code,4,3,4,0,,"I would slightly prefer Option A. It seems to use a more structured approach with the heap, which might make it faster for bigger lists compared to gnome sort. I’m still learning the details of how heap sort works, but it looks like it could handle larger data more efficiently, even if the code is a bit more complicated to follow",,"I picked 0 (strongly prefer A) because gnome sort is a tiny, in‑place, stable, iterative algorithm with near‑zero implementation overhead and it’s adaptive (close to O(n) on nearly‑sorted input), making it simpler and often faster for small or mostly‑sorted datasets. Heap sort has better worst‑case asymptotics, but for many practical uses where inputs are small or partially ordered the lightweight gnome sort is the preferable tradeoff.","This Python code solves the algorithmic problem of Sorting Algorithm by ordering elements according to a key and stability rules, discussing time/space complexity and worst‑case behavior."
+"def matrix_DFT(x):
+    """"""
+    Implementing the DFT in vectorised form
+    Input: x = the vector we want to find the DFT of
+    """"""
+    #Get the length of the vector (will only work for 1D arrays)
+    N = x.size
+    #Create vector to store result in
+    n = np.arange(N)
+    k = n.reshape((N,1))
+    K = np.exp(-1j*2.0*np.pi*k*n/N)
+    return K.dot(x)
+","import numpy as np
+import matplotlib.pyplot as plt
+from time import perf_counter
+
+def fft(x):
+    """"""
+    Wrapper for recursive radix-2 FFT computation, which computes all of the
+    odd-term rotations, then calls the recursive sub-function
+    """"""
+    N = x.size
+    if np.floor(np.log2(N)) != np.log2(N):
+        raise ValueError(""Array size must be a power of 2"")
+    M = np.arange(N / 2)                        # Indices
+    rotations = np.exp(-2j * np.pi * M / N)     # Odd-term rotations
+    return fft_recurse(x, rotations)
+
+def fft_recurse(x, rotations):
+    """"""
+    Sub-function for recursive radix-2 FFT computation, which appropriately
+    combines FFTs of even terms and odd terms using rotations
+    """"""
+    N = x.size
+    if N == 1: return x
+    if N == 2: return np.array([x[0] + x[1], x[0] - x[1]])
+    E = fft_recurse(x[0::2], rotations[0::2])   # Even terms
+    O = fft_recurse(x[1::2], rotations[0::2])   # Odd terms
+    O_rot = O * rotations                       # Odd terms rotated
+    return np.concatenate([E + O_rot, E - O_rot])
+
+def fft_inplace(x):
+    """"""
+    Implementation of radix-2 in-place (without recursion) on the input vector
+    x. The length of x must be an integer power of 2.
+    """"""
+    # Initialise number of samples (N) and initial number of blocks (N / 2)
+    N = x.size
+    num_blocks = N >> 1
+    # Do initial 2-point FFT on all samples and convert the answer to complex
+    for i in range(num_blocks):
+        x[[i, i + num_blocks]] = (
+            x[i] + x[i + num_blocks],
+            x[i] - x[i + num_blocks]
+        )
+    x = x.astype(complex)
+    # Initialise odd-term rotations
+    M = np.arange(num_blocks)
+    rotations = np.exp((-2j * np.pi / N) * M)
+    # Update number of blocks and previous block size for next iteration
+    num_blocks >>= 1
+    prev_block_size = 2
+    # Iterate through each stage (each stage has a different number of blocks)
+    while prev_block_size < N:
+        # Get the rotations for each block of this stage
+        block_rotations = rotations[::num_blocks]
+        # Iterate through each block of this stage
+        for block_start_ind in range(num_blocks):
+            # Get the indices and even and rotated odd terms for this block
+            block_inds = np.arange(block_start_ind, N, num_blocks)
+            even_terms = x[block_inds[0::2]]
+            odd_terms  = x[block_inds[1::2]]
+            odd_terms_rotated = odd_terms * block_rotations
+            # Calculate FFT of this block using blocks from previous stage
+            x[block_inds[:prev_block_size]] = even_terms + odd_terms_rotated
+            x[block_inds[prev_block_size:]] = even_terms - odd_terms_rotated
+
+        # Next iteration there are half as many blocks, each double the size
+        num_blocks >>= 1
+        prev_block_size <<= 1
+    
+    return x
+
+def ifft(X):
+    """""" Calculate inverse FFT """"""
+    return np.conj(fft(np.conj(X))) / X.size",More computationally complex code,Less computationally complex code,2,4,5,5,"The solution A is much, much shorter, and easier to understand, in most cases it shouldnt be that slow",,,"I picked 5 (strongly prefer B) because Code B implements radix‑2 FFT (including an efficient in‑place variant and inverse) with O(N log N) time and far lower memory/work per input than the matrix DFT, which builds an N×N transform and costs O(N^2) time and O(N^2) memory. While the FFT requires power‑of‑two sizing (which can be handled by padding), its asymptotic and practical efficiency makes it the far better choice for any nontrivial signal sizes.","This Python code solves the algorithmic problem of Fourier that involves performing a discrete/fast Fourier transform to analyze frequency components of a signal and, if needed, computing the inverse transform."
+"def selectionsort(a,n):
+    for i in range(0,n-1):
+        min=i
+        for j in range(i+1,n):
+            if a[j]<a[min]:
+                min=j
+        if min !=i:
+            t=a[i]
+            a[i]=a[min]
+            a[min]=t","olmerge = lambda l: l if len(l) == 1 else (lambda l1, l2: ( lambda half, l1, l2: half + l1 if not len(l2) else half + l2 if not len(l1) else half + l1 + l2 )( for x in range([len(l1), len(l2)][len(l1) > len(l2)] * 2) if (len(l1) > 0 and len(l2) > 0)], l1, l2) )(olmerge(l[:len(l) // 2]), olmerge(l[len(l) // 2:]))
+",More computationally complex code,Less computationally complex code,1,0,2,5,,,Code A is good for readability and much easier to understand. Selection sort has O(n^2) time complexity and is not the most efficient.,"I picked 5 (strongly prefer B) because the merge‑style approach in Code B has O(n log n) work and scales far better than selection sort’s O(n^2) comparisons/swaps, so it will use much less time/resources for nontrivial input sizes. Even though Code B is highly obfuscated and hurts readability/maintainability, its asymptotic and practical performance advantage makes it the clear choice when time/space efficiency matters.","This Python code solves the algorithmic problem of Sorting Algorithm that involves ordering elements according to a key and stability rules, discussing time/space complexity and worst‑case behavior."
+"def stooge_sort(arr, low, high):
+    if low >= high:
+        return
+    # If the first element is greater than the last element, swap them
+    if arr[low] > arr[high]:
+        arr[low], arr[high] = arr[high], arr[low]
+    # If there are more than 2 elements in the array
+    if high - low + 1 > 2:
+        t = (high - low + 1) // 3
+        # Sort the first two-thirds of the array
+        stooge_sort(arr, low, high - t)
+        # Sort the last two-thirds of the array
+        stooge_sort(arr, low + t, high)
+        # Sort the first two-thirds of the array again
+        stooge_sort(arr, low, high - t)
+# Function to print the array
+def print_array(arr):
+    for num in arr:
+        print(num, end="" "")
+    Print()","def split_cont(cont, lst):
+    if len(lst) == 0:
+        return cont(([], []))
+    elif len(lst) == 1:
+        return cont(([lst[0]], []))
+    else:
+        x1, x2, xs = lst[0], lst[1], lst[2:]
+        return split_cont(lambda acc: cont(([x1] + acc[0], [x2] + acc[1])), xs)
+
+def split(lst):
+    return split_cont(lambda x: x, lst)
+
+def merge_cont(cont, lst1, lst2):
+    if len(lst1) == 0:
+        return cont(lst2)
+    elif len(lst2) == 0:
+        return cont(lst1)
+    else:
+        x, xs = lst1[0], lst1[1:]
+        y, ys = lst2[0], lst2[1:]
+        if x < y:
+            return merge_cont(lambda acc: cont([x] + acc), xs, lst2)
+        else:
+            return merge_cont(lambda acc: cont([y] + acc), lst1, ys)
+
+def merge(lst1, lst2):
+    return merge_cont(lambda x: x, lst1, lst2)
+
+def mergesort_cont(lst, cont):
+    if len(lst) == 0:
+        return cont([])
+    elif len(lst) == 1:
+        return cont([lst[0]])
+    else:
+        lst1, lst2 = split(lst)
+        return mergesort_acc(lst1, lambda acc_lst1: mergesort_acc(lst2, lambda acc_lst2: cont(merge(acc_lst1, acc_lst2))))
+
+def mergesort(lst):
+    return mergesort_cont(lst, lambda x: x)
+
+def qsort_cont(lst, cont):
+    if len(lst) == 0:
+        return cont([])
+    else:
+        pivot, rest = lst[0], lst[1:]
+        sm = [x for x in rest if x < pivot]
+        lg = [x for x in rest if x >= pivot]
+        return qsort_cont(sm, lambda sorted_sm: qsort_cont(lg, lambda sorted_lg: cont(sorted_sm + [pivot] + sorted_lg)))
+
+def qsort(lst):
+    return qsort_cont(lst, lambda x: x)
+",More computationally complex code,Less computationally complex code,2,0,4,5,"A is preferred because it features much better readability, even though it's more computationally complex, while B is faster but harder to read.",,,"I picked 5 (strongly prefer B) because stooge sort is catastrophically inefficient (T(n)=3T(2n/3) ⇒ O(n^{≈2.71})) whereas Code B implements divide‑and‑conquer sorts (merge/quick variants) with O(n log n) work. Even though the continuation‑passing style adds some recursion/closure overhead, its asymptotic and practical performance advantage makes it far superior in the time/resources tradeoff for any nontrivial input sizes.","This Python code solves the algorithmic problem of Sorting Algorithm by ordering elements according to a key and stability rules, discussing time/space complexity and worst‑case behavior."
+"from random import shuffle
+from typing import List
+def bogobogosort(items: List, reverse: bool = False) -> List:
+    """""" Sorts a list... eventually
+    Args:
+    items (List): list of items to be sorted
+    reverse (bool): if true, sort list in descending order
+    else sort list in ascending order
+    Returns:
+    A sorted list
+    """"""
+    items_ = items.copy()
+    index = 2
+    while not check_is_sorted(items_, reverse):
+        bogosort(items_[:index])
+        index += 1
+        if not check_is_sorted(items_[:index], reverse):
+            shuffle(items_)
+            index = 2
+    return items_
+def bogosort(items: List, reverse: bool = False) -> List:
+    """""" Sorts a list by shuffling the elements
+    Args:
+    items: (List) list of items to be sorted
+    reverse: (bool) if true, sort list in descending order
+    else sort list in ascending order
+    Returns:
+    A sorted list
+    """"""
+    while not check_is_sorted(items, reverse):
+        shuffle(items)
+    return items
+def check_is_sorted(items: List, reverse: bool = False) -> bool:
+    """""" Checks if a list of items is sorted
+    Args:
+    items: (List) list of items to be checked
+    reverse: (bool) if true, check list in descending order
+    else check list in ascending order
+    Returns:
+    True if list is sorted, else False
+    """"""
+    last_item = None
+    if len(items) > 0:
+        last_item = items[0]
+    for item in items:
+        if ((reverse and last_item < item) or
+        (not reverse and last_item > item)):
+            return False
+        last_item = item
+    return True
+","olmerge = lambda l: l if len(l) == 1 else (lambda l1, l2: ( lambda half, l1, l2: half + l1 if not len(l2) else half + l2 if not len(l1) else half + l1 + l2 )( for x in range([len(l1), len(l2)][len(l1) > len(l2)] * 2) if (len(l1) > 0 and len(l2) > 0)], l1, l2) )(olmerge(l[:len(l) // 2]), olmerge(l[len(l) // 2:]))
+",More computationally complex code,Less computationally complex code,1,0,0,4,I choose first because The code is more optimised to the needs.,,,"I picked 4 (prefer B) because bogobogosort is essentially unbounded/randomized brute force with astronomically bad expected running time, while the merge‑style approach in Code B has O(n log n) work and scales far better in time/resources. Admittedly Code B is obfuscated and may be syntactically awkward, but from a practical complexity and performance standpoint it’s the far safer choice for any nontrivial input.","This Python code solves the algorithmic problem of Sorting Algorithm that involves ordering elements according to a key and stability rules, discussing time/space complexity and worst‑case behavior."
+"import sys
+def maxSubarraySum(arr, n):
+    maxi = -sys.maxsize - 1  # maximum sum
+    for i in range(n):
+        for j in range(i, n):
+            # subarray = arr[i.....j]
+            summ = 0
+            # add all the elements of subarray:
+            for k in range(i, j+1):
+                summ += arr[k]
+            maxi = max(maxi, summ)
+    return maxi","function maxSubArray(nums) {
+    let maxSum = nums[0];
+    let currentSum = nums[0];
+    
+    for (let i = 1; i < nums.length; i++) {
+        currentSum = Math.max(nums[i], currentSum + nums[i]);
+        maxSum = Math.max(maxSum, currentSum);
+    }
+    
+    return maxSum;
+}",More computationally complex code,Less computationally complex code,5,0,2,5,,,"A is preferred because it features better readability, even though it's more computationally complex, while B is faster but harder to read.","I picked 5 (strongly prefer B) because Code B implements Kadane’s algorithm which runs in O(n) time and O(1) extra space, whereas Code A brute‑forces all subarrays with O(n^3) time (three nested loops) and is infeasible except for tiny inputs. The linear algorithm is both asymptotically and practically far more efficient and still correct for all‑negative and mixed arrays, so it’s the clear choice on the time/resources tradeoff.","This Python code solves the algorithmic problem of Maximum Subarray Problem, also known as the maximum segment sum problem, that involves the task of finding a contiguous subarray with the largest sum."
+"import sys
+def maxSubarraySum(arr, n):
+    maxi = -sys.maxsize - 1 # maximum sum
+    for i in range(n):
+        sum = 0
+        for j in range(i, n):
+            # current subarray = arr[i.....j]
+            #add the current element arr[j]
+            # to the sum i.e. sum of arr[i...j-1]
+            sum += arr[j]
+            maxi = max(maxi, sum) # getting the maximum
+    return maxi","import sys
+def maxSubarraySum(arr, n):
+    maxi = -sys.maxsize-1 # maximum sum
+    sum = 0
+    for i in range(n):
+        sum += arr[i]
+        if sum > maxi:
+            maxi = sum
+        # If sum < 0: discard the sum calculated
+        if sum < 0:
+            sum = 0
+    # To consider the sum of the empty subarray
+    # uncomment the following check:
+    #if maxi < 0: maxi = 0
+    return maxi",More computationally complex code,Less computationally complex code,4,5,3,0,,,"Option A is more efficient and slightly easier to read, while option B has less readability with higher computational costs.","I picked 0 (strongly prefer A) because the double‑loop cumulative approach is simple and with no subtle conditionals or commented‑out behavior to interpret. Although it’s O(n^2) vs. B’s O(n), for small‑to‑moderate input sizes the clarity and reliability of A can outweigh the asymptotic advantage of B, especially when the problem specification (e.g., whether empty subarray is allowed) is ambiguous.","This Python code solves the algorithmic problem of Maximum Subarray Problem, also known as the maximum segment sum problem, that involves the task of finding a contiguous subarray with the largest sum."
