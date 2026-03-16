@@ -38,4 +38,4 @@ Additionally to the column names mentioned above, this annotated dataset has the
 
 ## CodePref-complexity-rationale
 This is a .csv file with 20 examples of paired code snippets for `complexity` preference type, where GPT model disagrees in their preference with human annotators. Apart from the column names that are already described, this file also contains:
-* `GPT5_Comments` —  — rationale textual explanation grounding why the model preferred one option over the other and expressed as an open-ended response in 2-3 sentences.
+* `GPT5_Comments` — rationale textual explanation grounding why the model preferred one option over the other and expressed as an open-ended response in 2-3 sentences.
