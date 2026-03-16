@@ -3,7 +3,7 @@ CodePref dataset for the study of subjective coding preferences. Dataset contain
 
 ## Abstract
 
-TODO
+Coding preferences are important for modern Large Language Models (LLMs) systems to adapt to programmers’ personal needs. However, existing work mainly focuses on code correctness and overlooks subjective coding characteristics. In this work, we propose a typification of four subjective coding preference axes—complexity, commenting, modularity, and readability—motivated by common engineering habits and validated by 25 software engineers. We collect a dataset of approximately 3,000 paired Python code snippets reflecting these axes, annotated by 78 expert coders who rate their preferences on a Likert scale. Using this dataset, we study how LLMs handle subjective coding preferences. We prompt 13 LLMs to select preferences both through textual descriptions and code examples. We find systematic inconsistencies and positional bias. We then use the five most consistent models to re-annotate the dataset. Compared to humans, models show polarized Likert distributions and notable divergence in ratings, up to more than two points. A case study on GPT-5 further reveals reliance on external assumptions and brittle reasoning.
 
 ## Overview 
 This repository contains the data and some supplementary materials associated with the paper:
