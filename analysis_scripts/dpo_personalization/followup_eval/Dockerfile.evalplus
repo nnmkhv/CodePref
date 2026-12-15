@@ -1,0 +1,25 @@
+## Anna Mokhova
+# Build with network access to download official EvalPlus 0.3.1 and its fixed HumanEval+ dataset.
+# Evaluations run later with --network none and a read-only filesystem.
+FROM python:3.12-slim
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/home/evaluator \
+    XDG_CACHE_HOME=/home/evaluator/.cache
+RUN python -m pip install 'evalplus==0.3.1'
+RUN useradd --create-home --uid 10001 evaluator && mkdir -p /home/evaluator/.cache && chown -R evaluator:evaluator /home/evaluator
+USER evaluator
+# building, so untrusted generated solutions can be evaluated offline.
+RUN python - <<'PY'
+from evalplus.data import get_human_eval_plus, get_human_eval_plus_hash
+from evalplus.evaluate import get_groundtruth
+problems = get_human_eval_plus()
+assert len(problems) == 164, len(problems)
+hashcode = get_human_eval_plus_hash()
+print('EvalPlus data hash', hashcode)
+get_groundtruth(problems, hashcode, [])
+print('Offline benchmark cache is ready')
+PY
+WORKDIR /tmp

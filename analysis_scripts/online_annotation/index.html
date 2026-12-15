@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Code Preference Survey</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background: #f7f7f8; }
+    .container { max-width: 900px; margin: 24px auto; padding: 16px; }
+    .card { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 10px 20px rgba(0,0,0,0.06); }
+    h1 { margin: 0 0 12px; font-size: 22px; }
+    .lead { color: #444; line-height: 1.5; }
+    .muted { color: #666; }
+    .field { margin: 16px 0; }
+    input[type="text"], input[type="email"] { width: 320px; max-width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #ddd; }
+    button { padding: 10px 16px; border-radius: 10px; border: 0; cursor: pointer; }
+    .primary { background: #111; color: white; }
+    .secondary { background: #ececec; }
+    .actions { display: flex; gap: 12px; margin-top: 16px; }
+    .meta { font-size: 13px; margin-bottom: 16px; }
+    .progress { font-weight: 700; }
+    .question { font-size: 18px; margin: 8px 0 16px; }
+
+    /* Side-by-side options grid — centered and width-limited */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(320px, 1fr));
+      gap: 16px;
+      align-items: stretch;
+      justify-content: center;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .option {
+      border: 1px solid #e6e6ea;
+      border-radius: 12px;
+      padding: 12px;
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .opt-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 600; }
+
+    pre { overflow: auto; border-radius: 10px; padding: 12px; background: #111; color: #eaeaea; max-height: 420px; width: 100%; }
+    .option pre { flex: 1 1 auto; }
+
+    @media (max-width: 780px) {
+      .options-grid { grid-template-columns: 1fr; max-width: 640px; }
+    }
+
+    .footer { margin-top: 14px; color: #666; font-size: 12px; }
+    .error { color: #b00020; margin-top: 8px; }
+    .hidden { display: none; }
+    .loading { opacity: 0.6; pointer-events: none; }
+  </style>
+
+  <!-- highlight.js for Python syntax -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="card" id="card">
+      <!-- Landing -->
+      <div id="landing">
+        <h1>Code Preference Survey</h1>
+        <p class="lead">
+          This is a survey about code preferences. On each page you will be presented with a description of a
+          Problem/Algorithm as well as a pair of Python Codes A and B solving the same problem. In each case
+          you will have to select for your preferred version of the code A or B.
+        </p>
+
+        <div class="field">
+          <label class="lead muted">Please write your Annotator ID as instructed:</label><br/>
+          <input type="text" id="annotator" placeholder="e.g., annotator_25" />
+        </div>
+
+        <div class="field">
+          <label class="lead muted">Email (or Rater ID) — required to resume later:</label><br/>
+          <input type="email" id="email" placeholder="you@example.com (or any unique ID)" />
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="startBtn">Start</button>
+        </div>
+
+        <div class="error" id="err"></div>
+      </div>
+
+      <!-- Survey -->
+      <div id="survey" class="hidden">
+        <div class="meta"><span class="progress" id="progress"></span></div>
+        <div class="question" id="problem"></div>
+
+        <div id="opts" class="options-grid"></div>
+
+        <div class="actions">
+          <button class="secondary" id="backBtn">Back</button>
+          <button class="primary" id="nextBtn">Next</button>
+        </div>
+      </div>
+
+      <!-- Done -->
+      <div id="done" class="hidden">
+        <h1>Thanks!</h1>
+        <p class="lead">Your responses have been recorded.</p>
+      </div>
+
+      <div class="footer">Powered by Google Apps Script</div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let annotatorId = '';
+    let email = '';
+    let questions = []; // [{problem, codeA, codeB}]
+    let total = 0;
+    let idx = 0; // 0-based current question
+    const answers = []; // {qIndex: 1-based, selected:'A'|'B', problem: '...'}
+
+    const landing = document.getElementById('landing');
+    const survey  = document.getElementById('survey');
+    const done    = document.getElementById('done');
+    const progress = document.getElementById('progress');
+    const problemEl = document.getElementById('problem');
+    const optsEl = document.getElementById('opts');
+    const errEl = document.getElementById('err');
+    const card = document.getElementById('card');
+
+    document.getElementById('startBtn').onclick = () => {
+      errEl.textContent = '';
+      const v = (document.getElementById('annotator').value || '').trim();
+      const e = (document.getElementById('email').value || '').trim();
+      if (!/^annotator_(\d{1,2}|30)$/i.test(v)) {
+        errEl.textContent = 'Please enter a valid Annotator ID like "annotator_25".';
+        return;
+      }
+      if (!e) {
+        errEl.textContent = 'Please enter an email (or unique rater ID) to enable resume and avoid conflicts.';
+        return;
+      }
+      start(v, e);
+    };
+
+    // Start on Enter
+    document.getElementById('annotator').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') document.getElementById('startBtn').click(); });
+    document.getElementById('email').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') document.getElementById('startBtn').click(); });
+
+    document.getElementById('backBtn').onclick = () => {
+      if (idx > 0) {
+        idx--;
+        render();
+      }
+    };
+
+    document.getElementById('nextBtn').onclick = () => {
+      const selected = getSelected();
+      if (!selected) { alert('Please choose A or B.'); return; }
+      saveAnswer(selected);
+      // Save immediately (non-blocking)
+      const q = questions[idx];
+      google.script.run.withFailureHandler((e)=>{
+        console.log('Partial save failed', e && e.message);
+      }).submitPartial(annotatorId, email, idx + 1, selected, String(q.problem || ''), total);
+
+      if (idx < total - 1) {
+        idx++;
+        render();
+      } else {
+        // Optional final submit (no extra data; just to keep parity with earlier design)
+        google.script.run.withSuccessHandler(()=>{
+          survey.classList.add('hidden');
+          done.classList.remove('hidden');
+        }).withFailureHandler((e)=>{
+          alert(e && e.message ? e.message : 'Failed to submit. Please try again.');
+        }).submitResponses(annotatorId, answers, email);
+      }
+    };
+
+    function setLoading(on) { card.classList.toggle('loading', !!on); }
+    function escapeText(s) { return String(s == null ? '' : s); }
+
+    function start(id, em) {
+      setLoading(true);
+      annotatorId = id.toLowerCase();
+      email = em; // keep as typed for uniqueness
+      // 1) Load questions
+      google.script.run.withSuccessHandler(data => {
+        questions = (data && data.questions) || [];
+        total = data.total || 0;
+        if (!total) {
+          setLoading(false);
+          errEl.textContent = 'No questions found for ' + annotatorId + '.';
+          return;
+        }
+        // 2) Fetch saved progress for resume
+        google.script.run.withSuccessHandler(p => {
+          // Pre-fill local answers from saved
+          if (p && Array.isArray(p.answers)) {
+            p.answers.forEach(a => {
+              const existing = answers.find(x => x.qIndex === a.qIndex);
+              const rec = { qIndex: a.qIndex, selected: a.selected, problem: String(questions[a.qIndex - 1]?.problem || '') };
+              if (existing) Object.assign(existing, rec); else answers.push(rec);
+            });
+          }
+          idx = Math.min(Math.max(1, (p && p.nextIndex) || 1), total) - 1; // 0-based
+          landing.classList.add('hidden');
+          survey.classList.remove('hidden');
+          setLoading(false);
+          render();
+        }).withFailureHandler(e => {
+          setLoading(false);
+          errEl.textContent = e && e.message ? e.message : 'Failed to load saved progress.';
+        }).getSavedProgress(annotatorId, email, total);
+
+      }).withFailureHandler(e => {
+        setLoading(false);
+        errEl.textContent = e && e.message ? e.message : 'Failed to load questions.';
+      }).getQuestions(id);
+    }
+
+    function render() {
+      progress.textContent = `Question ${idx + 1}/${total}`;
+      const q = questions[idx];
+      problemEl.textContent = escapeText(q.problem);
+
+      optsEl.innerHTML = '';
+      const choices = [
+        { key: 'A', code: q.codeA },
+        { key: 'B', code: q.codeB },
+      ];
+      const name = 'choice';
+
+      choices.forEach(c => {
+        const wrap = document.createElement('div');
+        wrap.className = 'option';
+
+        const head = document.createElement('div');
+        head.className = 'opt-header';
+        head.innerHTML = `<label><input class="radio" type="radio" name="${name}" value="${c.key}"> Option ${c.key}</label>`;
+        wrap.appendChild(head);
+
+        const pre = document.createElement('pre');
+        const code = document.createElement('code');
+        code.className = 'language-python';
+        code.textContent = String(c.code || '');
+        pre.appendChild(code);
+        wrap.appendChild(pre);
+
+        optsEl.appendChild(wrap);
+      });
+
+      // Restore previous selection (if any)
+      const prev = answers.find(a => a.qIndex === idx + 1);
+      if (prev) {
+        const radio = document.querySelector(`input[name="${name}"][value="${prev.selected}"]`);
+        if (radio) radio.checked = true;
+      }
+
+      document.getElementById('nextBtn').textContent = (idx === total - 1) ? 'Submit' : 'Next';
+      document.getElementById('backBtn').disabled = (idx === 0);
+
+      // Syntax highlighting
+      document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+    }
+
+    function getSelected() {
+      const el = document.querySelector('input[name="choice"]:checked');
+      return el ? el.value : '';
+    }
+
+    function saveAnswer(selected) {
+      const qIndex = idx + 1;
+      const existing = answers.find(a => a.qIndex === qIndex);
+      const rec = { qIndex, selected, problem: String(questions[idx].problem || '') };
+      if (existing) Object.assign(existing, rec); else answers.push(rec);
+    }
+  </script>
+</body>
+</html>

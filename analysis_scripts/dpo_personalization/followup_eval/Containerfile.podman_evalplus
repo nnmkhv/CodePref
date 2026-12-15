@@ -1,0 +1,16 @@
+## Anna Mokhova
+# CPU-only EvalPlus 0.3.1 image for UKP's single-UID rootless Podman.
+# Unlike Dockerfile.evalplus, DO NOT create an extra UID here: the cluster has
+# no subordinate UID/GID mappings. The host Podman mapping stays unprivileged.
+FROM docker.io/library/python:3.12-slim
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/root \
+    XDG_CACHE_HOME=/root/.cache
+RUN python -m pip install 'evalplus==0.3.1'
+# Fetch the fixed HumanEval+ dataset and cache official expected results while
+# building with network. The later generated-code evaluation has NO network.
+RUN python -c 'from evalplus.data import get_human_eval_plus,get_human_eval_plus_hash; from evalplus.evaluate import get_groundtruth; p=get_human_eval_plus(); assert len(p)==164, len(p); h=get_human_eval_plus_hash(); print("HumanEval+ hash:",h); get_groundtruth(p,h,[]); print("Expected output cached")'
+WORKDIR /work
